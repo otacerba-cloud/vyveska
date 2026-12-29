@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Vyvěšeno: Co se chystá v Klatovech</title>
+<meta name="description" content="Mapa oznámení z úřední desky a usnesení rady města Klatovy: uzavírky, opravy, prodeje a pronájmy, školy. Autor: Otakar Čerba (Klatovy21).">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--modra:#143d59;--zluta:#f5b41a;--bg:light-dark(#fff,#0d2434);--ink:light-dark(#143d59,#eef4f8);--soft:light-dark(#4d6678,#b3c5d2);--line:light-dark(#d5dfe6,#2b485b);--sel:light-dark(#fef1cf,#1d4259);--focus:light-dark(#143d59,#f5b41a);--doprava:light-dark(#b3121d,#ff8a85);--stavby:light-dark(#bd5200,#ffb057);--majetek:light-dark(#0a7347,#5fd49a);--skoly:light-dark(#2b6a99,#93c4e8);--rada:light-dark(#5b3a94,#c5a8f2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(340px,420px) minmax(0,1fr);height:100%}
+header{grid-column:1/-1;background:var(--modra);color:#fff;border-bottom:6px solid var(--zluta);padding:14px 20px;display:flex;flex-wrap:wrap;gap:2px 20px;align-items:baseline}
+footer{grid-column:1/-1;background:var(--modra);color:#fff;padding:8px 20px;font-size:14px;display:flow-root}footer details p{max-width:90ch;margin-top:8px}footer summary{cursor:pointer;padding:6px 0;font-weight:600;width:max-content}footer details[open]{max-height:40vh;overflow:auto}footer a{color:var(--zluta);font-weight:600}
+h1{font-size:32px;font-weight:800;line-height:1.05}
+#map{grid-area:2/2;background:light-dark(#e6ecf0,#12293a);z-index:0}
+#map img.leaflet-image-layer{filter:saturate(.45) contrast(.95)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #map img.leaflet-image-layer{filter:saturate(.4) brightness(.72)}}
+:root[data-theme=dark] #map img.leaflet-image-layer{filter:saturate(.4) brightness(.72)}
+#map[data-p=foto] img.leaflet-image-layer{filter:none!important}
+#map[data-p=svetla] img.leaflet-image-layer{filter:grayscale(1) contrast(.55) brightness(1.32)!important}
+.podklad{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:0 18px;align-items:center}.podklad legend{float:left;font-weight:600;padding:0}.podklad label{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}.podklad input{width:20px;height:20px;margin:0;accent-color:var(--zluta)}footer :focus-visible{outline-color:var(--zluta)}
+.pin{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--c);color:light-dark(#fff,#0d2434);font:800 15px Figtree,sans-serif;border:2px solid light-dark(#fff,#0d2434);box-shadow:0 2px 5px #0006}
+.pin.on{transform:scale(1.35);background:var(--zluta);color:#143d59;border-color:#143d59}
+.leaflet-container{font:14px Figtree,sans-serif}
+.leaflet-control-zoom a{width:44px!important;height:44px!important;line-height:44px!important}
+@media(max-width:820px){html,body{height:auto}.app{display:block}footer{padding:16px 20px}footer details[open]{max-height:none}#map{height:52vh;position:sticky;top:0;z-index:2}h1{font-size:28px}}
+</style>
+<div class="app">
+<header><h1>Vyvěšeno: Co se chystá v Klatovech</h1><p>Co právě visí na úřední desce, podle místa. <span id="stav"></span></p></header>
+<style>
+aside{grid-area:2/1;overflow:auto;padding:16px 0 28px}
+aside>*{margin-inline:20px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.filters button{min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--c);background:none;font-weight:600;cursor:pointer}
+.filters button[aria-pressed=true]{background:var(--c);color:light-dark(#fff,#0d2434)}
+.rada{display:flex;gap:10px;align-items:center;min-height:44px;margin-bottom:12px;font-weight:600;cursor:pointer}.rada input{width:22px;height:22px;flex:none;accent-color:var(--rada)}
+.rada[hidden]{display:none}
+.pin.r{font-size:12px}
+aside h2{font-size:18px;margin:0 20px 10px}
+#hit{background:var(--sel);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+#hit button{background:none;border:0;padding:8px 0;min-height:44px;text-align:left;font-weight:600;text-decoration:underline;cursor:pointer}
+ol{list-style:none;padding:0;margin:0 0 20px;margin-inline:0!important;border-top:1px solid var(--line)}
+li{border-bottom:1px solid var(--line);scroll-margin-top:55vh}
+li>button{display:grid;grid-template-columns:30px 1fr;gap:2px 12px;width:100%;padding:12px 20px;border:0;background:none;text-align:left;cursor:pointer}
+li>button .pin{grid-row:span 2;box-shadow:none}
+li b{line-height:1.25}
+li small{font-size:14px;color:var(--soft)}
+li.on{background:var(--sel)}
+.more{padding:0 20px 16px 62px}
+.more p+p{margin-top:8px}
+.more a{display:inline-block;padding:10px 0;color:inherit;font-weight:600}
+.note{color:var(--soft);font-size:14px}
+.note p+p{margin-top:8px}
+@media(min-width:821px){li{scroll-margin-top:12px}}
+@media(max-width:820px){aside{overflow:visible}}
+/* tablet na šířku a nízká okna: roluje celá stránka, mapa zůstává vedle seznamu */
+@media(min-width:821px) and (pointer:coarse),(min-width:821px) and (max-height:600px){html,body{height:auto}.app{height:auto;grid-template-rows:auto auto auto}aside{overflow:visible}#map{position:sticky;top:0;height:85vh;align-self:start}footer{padding:16px 20px 40px;position:relative;z-index:1}footer details[open]{max-height:none}}
+</style>
+<div id="map" role="region" aria-label="Mapa oznámení"></div>
+<aside>
+<div class="filters" id="filters" role="group" aria-label="Druh oznámení"></div>
+<label class="rada" id="radaBox" hidden><input type="checkbox" id="radaOn"><span id="radaTxt"></span></label>
+<div id="hit" aria-live="polite">Klikni na číslo, nebo kamkoli do mapy. Zobrazí se, co se tam chystá.</div>
+<h2 id="radaH" hidden></h2>
+<ol id="list2" hidden></ol>
+<h2 id="deskaH" hidden>Z úřední desky</h2>
+<ol id="list"></ol>
+<div class="note">
+<p><strong>Zkušební ukázka, ne oficiální web města.</strong> Závazný je vždy originál na úřední desce. Shrnutí i polohy připravuje AI automaticky každý pracovní den. Před zveřejněním je nikdo nekontroluje, namátkou se kontrolují až potom, takže mohou obsahovat chybu.</p>
+<p>Vynechaná jsou oznámení, která se týkají soukromých osob (dražby, nevyzvednuté písemnosti, odstavená auta), oznámení mimo Klatovy a oznámení bez konkrétního místa. Chybí i dlouhodobá oznámení pro celá území, hlavně revize katastru a pozemkové úpravy.</p>
+<p>U jednání rady jsou jen body s konkrétním místem v Klatovech. Chybí nájmy bytů a body, u kterých usnesení neuvádí dost přesnou polohu.</p>
+<p>Hledání podle adresy ukázka zatím neumí. Podkladová mapa a polohy parcel a ulic: © ČÚZK.</p>
+</div>
+</aside>
+<footer>
+<fieldset class="podklad" id="podklad"><legend>Podkladová mapa:</legend>
+<label><input type="radio" name="podklad" id="p-topo" value="topo" checked>Topografická</label>
+<label><input type="radio" name="podklad" id="p-foto" value="foto">Letecký snímek</label>
+<label><input type="radio" name="podklad" id="p-svetla" value="svetla">Jednoduchá šedá</label>
+</fieldset>
+<p>Autor: Otakar Čerba (<a href="https://www.klatovy21.cz/" target="_blank" rel="noopener">Klatovy21</a>). Informativní přehled z úřední desky a usnesení rady města Klatovy. Závazný je vždy originál. Našli jste chybu? Napište na <a href="mailto:ota.cerba@seznam.cz?subject=Vyv%C4%9B%C5%A1eno">ota.cerba@seznam.cz</a>.</p>
+<details><summary>Celé upozornění</summary>
+<p>Mapa je soukromý informativní přehled. Není oficiálním webem ani službou města Klatovy.</p>
+<p>Vychází z veřejně dostupných dokumentů zveřejněných na úřední desce a webu města Klatovy, včetně usnesení rady města. Vydalo je město nebo jiné instituce, autor mapy je nevytvořil a za jejich obsah neodpovídá.</p>
+<p>Texty v mapě jsou zkrácená shrnutí, která AI vytváří a zveřejňuje automaticky, bez předchozí kontroly člověkem. Polohy jsou orientační. Texty i polohy mohou obsahovat chyby, být neúplné nebo neaktuální. Rozhodující je vždy úplné znění originálu, na který vede odkaz u každé položky, a na místě dopravní značení a pokyny pořadatelů, policie a záchranných složek.</p>
+<p>Informace jsou poskytovány bez záruky správnosti, úplnosti a aktuálnosti a nenahrazují úřední sdělení ani právní poradenství. Autor neodpovídá za škodu vzniklou jejich použitím v rozsahu, v jakém to připouštějí právní předpisy. Chyby, na které bude upozorněn, opraví.</p>
+</details>
+</footer>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const load=async f=>{const q=await fetch(f,{cache:'no-cache'});if(!q.ok)throw f;return q.json()};
+Promise.all([load('polozky.json'),load('stav.json'),load('rada.json').catch(()=>null)]).then(([a,b,c])=>start(a,b,c)).catch(()=>{document.getElementById('hit').textContent='Oznámení se nepodařilo načíst. Zkus stránku otevřít znovu.'});
+function start(data,info,rada){
+const W='https://www.klatovy.cz/mukt/';
+const K={doprava:'Doprava',stavby:'Opravy a stavby',majetek:'Prodeje a pronájmy',skoly:'Školy'};
+const now=new Date(), today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+// položky po datu "konec" se nezobrazují
+const items=data.filter(o=>o.konec>=today&&K[o.druh]).map(o=>({k:o.druh,t:esc(o.nazev),w:esc(o.kdy),v:esc(o.varovani),x:o.text.map(esc),p:o.bod,d:o.dalsi_body,l:o.linie,a:o.plocha,u:o.original,u2:o.dodatek,z:o.pridano}));
+items.forEach((o,i)=>o.n=i+1);
+// usnesení z posledního jednání rady: vlastní soubor, ve výchozím stavu skryté
+const cz=s=>s.split('-').map(Number).reverse().join('. ');
+if(rada)rada.polozky.forEach((o,i)=>items.push({k:'rada',n:'R'+(i+1),t:esc(o.nazev),w:'Usnesení, '+(/^smlouv/.test(o.bodUsneseni)?'':'bod ')+esc(o.bodUsneseni),v:'',x:o.text.map(esc),p:o.bod,d:o.dalsi_body,l:o.linie,a:o.plocha,u:rada.original}));
+const day=info.stav.split('-').map(Number), age=Math.round((new Date(now.getFullYear(),now.getMonth(),now.getDate())-new Date(day[0],day[1]-1,day[2]))/864e5);
+document.getElementById('stav').textContent=`Stav k ${day[2]}. ${day[1]}. ${day[0]}.`+(age>5?' Pozor, mapa se už déle neaktualizovala.':'');
+const $=i=>document.getElementById(i), ll=([x,y])=>L.latLng(y,x), calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const map=L.map('map',{crs:L.CRS.Simple,minZoom:-4,maxZoom:1,zoomSnap:.25,attributionControl:true,maxBounds:[[-1112544,-840500],[-1100000,-821800]]});
+map.attributionControl.setPrefix(false).addAttribution('Mapa © ČÚZK');
+// podklad ZTM po dílech 1520 x 784 bodů: [metrů na bod, levý okraj, dolní okraj]; každé měřítko má vlastní kresbu
+const dily=(a,slozka)=>a.map(([r,x,y])=>({r,slozka,b:L.latLngBounds([y,x],[y+784*r,x+1520*r]),f:`${slozka}/${r}_${-x}_${-y}.webp`}));
+const DILY=[...dily([[16,-840500,-1112544],[8,-840500,-1106272],[8,-828340,-1106272],[8,-840500,-1112544],[8,-828340,-1112544],[4,-840500,-1103136],[4,-834420,-1103136],[4,-828340,-1103136],[4,-840500,-1106272],[4,-834420,-1106272],[4,-828340,-1106272],[4,-840500,-1109408],[4,-834420,-1109408],[4,-828340,-1109408],[4,-840500,-1112544],[4,-834420,-1112544],[4,-828340,-1112544],[2,-840040,-1102732],[2,-837000,-1102732],[2,-833960,-1102732],[2,-830920,-1102732],[2,-827880,-1102732],[2,-824840,-1102732],[2,-840040,-1104300],[2,-837000,-1104300],[2,-833960,-1104300],[2,-830920,-1104300],[2,-827880,-1104300],[2,-824840,-1104300],[2,-840040,-1105868],[2,-837000,-1105868],[2,-833960,-1105868],[2,-830920,-1105868],[2,-827880,-1105868],[2,-824840,-1105868],[2,-840040,-1107436],[2,-837000,-1107436],[2,-833960,-1107436],[2,-830920,-1107436],[2,-827880,-1107436],[2,-824840,-1107436],[2,-840040,-1109004],[2,-837000,-1109004],[2,-833960,-1109004],[2,-830920,-1109004],[2,-827880,-1109004],[2,-824840,-1109004],[2,-840040,-1110572],[2,-837000,-1110572],[2,-833960,-1110572],[2,-830920,-1110572],[2,-827880,-1110572],[2,-824840,-1110572],[2,-840040,-1112140],[2,-837000,-1112140],[2,-833960,-1112140],[2,-830920,-1112140],[2,-827880,-1112140],[2,-824840,-1112140],[1,-835700,-1106084],[1,-834180,-1106084],[1,-835700,-1106868],[1,-834180,-1106868],[1,-835700,-1107652],[1,-834180,-1107652],[1,-835700,-1108436],[1,-834180,-1108436],[1,-835700,-1109220],[1,-834180,-1109220],[1,-837220,-1106868],[1,-832660,-1106084],[1,-834000,-1101950],[1,-833560,-1104170],[1,-839500,-1106200],[1,-826814,-1109640],[2,-835480,-1101164]],'m'),
+// letecký snímek ČÚZK, stejné dělení
+...dily([[8,-840500,-1106272],[8,-828340,-1106272],[8,-840500,-1112544],[8,-828340,-1112544],[4,-840040,-1104300],[4,-833960,-1104300],[4,-827880,-1104300],[4,-840040,-1107436],[4,-833960,-1107436],[4,-827880,-1107436],[4,-840040,-1110572],[4,-833960,-1110572],[4,-827880,-1110572],[4,-840040,-1112140],[4,-833960,-1112140],[4,-827880,-1112140],[2,-840040,-1102732],[2,-837000,-1102732],[2,-833960,-1102732],[2,-830920,-1102732],[2,-827880,-1102732],[2,-824840,-1102732],[2,-840040,-1104300],[2,-837000,-1104300],[2,-833960,-1104300],[2,-830920,-1104300],[2,-827880,-1104300],[2,-824840,-1104300],[2,-840040,-1105868],[2,-837000,-1105868],[2,-833960,-1105868],[2,-830920,-1105868],[2,-827880,-1105868],[2,-824840,-1105868],[2,-840040,-1107436],[2,-837000,-1107436],[2,-833960,-1107436],[2,-830920,-1107436],[2,-827880,-1107436],[2,-824840,-1107436],[2,-840040,-1109004],[2,-837000,-1109004],[2,-833960,-1109004],[2,-830920,-1109004],[2,-827880,-1109004],[2,-824840,-1109004],[2,-840040,-1110572],[2,-837000,-1110572],[2,-833960,-1110572],[2,-830920,-1110572],[2,-827880,-1110572],[2,-824840,-1110572],[2,-840040,-1112140],[2,-837000,-1112140],[2,-833960,-1112140],[2,-830920,-1112140],[2,-827880,-1112140],[2,-824840,-1112140],[1,-835700,-1106084],[1,-834180,-1106084],[1,-835700,-1106868],[1,-834180,-1106868],[1,-835700,-1107652],[1,-834180,-1107652],[1,-835700,-1108436],[1,-834180,-1108436],[1,-835700,-1109220],[1,-834180,-1109220],[1,-837220,-1106868],[1,-832660,-1106084],[1,-834000,-1101950],[1,-833560,-1104170],[1,-839500,-1106200],[1,-826814,-1109640]],'o')];
+let typ='topo';
+[16,8,4,2,1].forEach((r,i)=>map.createPane('m'+r).style.zIndex=201+i);
+function podklad(){
+  const r=2**Math.max(0,Math.min(4,Math.ceil(-map.getZoom()-.6))), v=map.getBounds().pad(.15);
+  DILY.forEach(d=>{
+    // pod aktuálním měřítkem zůstává hrubší, aby nebyla prázdná místa
+    const foto=typ==='foto', q=foto?Math.min(r,8):r;
+    const show=(d.slozka==='o')===foto&&(d.r===q||d.r===2*q||d.r===8&&q<8)&&d.b.intersects(v);
+    if(show&&!d.o)d.o=L.imageOverlay(d.f,d.b,{pane:'m'+d.r}).addTo(map);
+    else if(!show&&d.o){d.o.remove();d.o=null}
+  });
+}
+map.on('moveend zoomend resize',podklad);
+function prepni(t){typ=t;$('map').dataset.p=t;$('p-'+t).checked=true;podklad()}
+$('podklad').addEventListener('change',e=>{prepni(e.target.value);try{localStorage.setItem('podklad',typ)}catch{}});
+map.fitBounds([[-1108900,-835950],[-1105350,-833000]]);
+let ulozeny;try{ulozeny=localStorage.getItem('podklad')}catch{}
+prepni(['topo','foto','svetla'].includes(ulozeny)?ulozeny:'topo');
+const on=new Set(Object.keys(K)); let sel=-1;
+
+$('filters').innerHTML=Object.keys(K).map(k=>`<button id="f-${k}" data-k="${k}" aria-pressed="true" style="--c:var(--${k})">${K[k]}</button>`).join('');
+const row=(o,i)=>`<li id="i${i}"><button id="b${i}" data-i="${i}" aria-expanded="false" aria-controls="m${i}"><span class="pin${o.k==='rada'?' r':''}" style="--c:var(--${o.k})">${o.n}</span><b>${o.t}</b><small>${o.w}</small></button><div class="more" id="m${i}" hidden>${o.v?`<p><strong>${o.v}</strong></p>`:''}${o.x.map(s=>`<p>${s}</p>`).join('')}<a href="${esc(W+o.u)}" target="_blank" rel="noopener">Originál na webu města</a>${o.u2?`<br><a href="${esc(W+o.u2)}" target="_blank" rel="noopener">Dodatek k zakázce</a>`:''}${o.z?`<p>Do mapy přidáno ${cz(esc(o.z))}</p>`:''}</div></li>`;
+$('list').innerHTML=items.map((o,i)=>o.k==='rada'?'':row(o,i)).join('');
+if(rada){$('list2').innerHTML=items.map((o,i)=>o.k==='rada'?row(o,i):'').join('');$('radaBox').hidden=false;$('radaTxt').textContent=`Poslední jednání rady města (${cz(rada.datum)})`;$('radaH').textContent='Z jednání rady '+cz(rada.datum)}
+
+items.forEach((o,i)=>{
+  const g=o.g=L.featureGroup(), c=getComputedStyle($('b'+i).firstChild).backgroundColor;if(on.has(o.k))g.addTo(map);
+  const pick=e=>{L.DomEvent.stopPropagation(e);choose(i,false)};
+  if(o.a)L.polygon(o.a.map(ll),{color:c,weight:2,dashArray:'6 5',fillColor:c,fillOpacity:.32}).on('click',pick).addTo(g);
+  (o.l||[]).forEach(a=>L.polyline(a.map(ll),{color:c,weight:7,opacity:.75}).on('click',pick).addTo(g));
+  (o.d||[]).forEach(a=>L.circleMarker(ll(a),{radius:7,color:'#fff',weight:2,fillColor:c,fillOpacity:1}).on('click',pick).addTo(g));
+  o.m=L.marker(ll(o.p),{icon:L.divIcon({className:'',html:`<div class="pin${o.k==='rada'?' r':''}" style="--c:var(--${o.k})">${o.n}</div>`,iconSize:[30,30]}),title:$('b'+i).querySelector('b').textContent,alt:$('b'+i).querySelector('b').textContent}).on('click',pick).addTo(g);
+});
+
+function choose(i,fly){
+  const same=sel===i&&fly;
+  if(sel>=0){$('i'+sel).classList.remove('on');$('m'+sel).hidden=true;$('b'+sel).setAttribute('aria-expanded',false);items[sel].m.getElement()?.firstChild.classList.remove('on')}
+  if(same||!items[i]){sel=-1;return}
+  sel=i;const o=items[i];
+  $('i'+i).classList.add('on');$('m'+i).hidden=false;$('b'+i).setAttribute('aria-expanded',true);
+  o.m.getElement()?.firstChild.classList.add('on');o.m.setZIndexOffset(1000);
+  if(fly)map.flyTo(ll(o.p),Math.max(map.getZoom(),-1),{animate:!calm,duration:.6});
+  $('i'+i).scrollIntoView({block:'nearest',behavior:calm?'auto':'smooth'});
+}
+const inLine=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],n=dx*dx+dy*dy,t=n?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/n)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)};
+function far(o,p){
+  let d=Math.min(...[o.p,...(o.d||[])].map(a=>Math.hypot(a[0]-p[0],a[1]-p[1])));
+  (o.l||[]).forEach(a=>{for(let j=1;j<a.length;j++)d=Math.min(d,inLine(p,a[j-1],a[j]))});
+  if(o.a){let ins=false;o.a.forEach((v,j)=>{const w=o.a[(j||o.a.length)-1];d=Math.min(d,inLine(p,w,v));if((v[1]>p[1])!==(w[1]>p[1])&&p[0]<(w[0]-v[0])*(p[1]-v[1])/(w[1]-v[1])+v[0])ins=!ins});if(ins)d=0}
+  return d;
+}
+let here;
+map.on('click',e=>{
+  const p=[e.latlng.lng,e.latlng.lat], near=items.map((o,i)=>[far(o,p),i]).filter(a=>on.has(items[a[1]].k)).sort((a,b)=>a[0]-b[0]);
+  here?.remove();here=L.circleMarker(e.latlng,{radius:6,color:'#143d59',weight:3,fillColor:'#fff',fillOpacity:1,interactive:false}).addTo(map);
+  if(!near.length){$('hit').textContent='Všechny druhy oznámení jsou vypnuté.';return}
+  const close=near.filter(a=>a[0]<=150), m=d=>d<1000?Math.max(10,Math.round(d/10)*10)+' m':(d/1000).toFixed(1).replace('.',',')+' km';
+  $('hit').innerHTML=(close.length?'Do 150 metrů odsud:':'K tomuto místu v ukázce nic není. Nejblíž je:')+(close.length?close:near.slice(0,1)).map(([d,i])=>`<br><button data-i="${i}">${items[i].t} (${d?m(d):'uvnitř vyznačené plochy'})</button>`).join('');
+  $('hit').scrollIntoView({block:innerWidth<=820?'center':'nearest',behavior:calm?'auto':'smooth'});
+});
+$('hit').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)choose(+b.dataset.i,false)});
+['list','list2'].forEach(l=>$(l).addEventListener('click',e=>{const b=e.target.closest('button');if(b)choose(+b.dataset.i,true)}));
+$('radaOn').addEventListener('change',e=>{const v=e.target.checked;v?on.add('rada'):on.delete('rada');['list2','radaH','deskaH'].forEach(x=>$(x).hidden=!v);if(!v&&sel>=0&&items[sel].k==='rada')choose(sel,true);items.forEach((o,i)=>{if(o.k!=='rada')return;v?o.g.addTo(map):o.g.remove()})});
+$('filters').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
+  on.has(k)?on.delete(k):on.add(k);b.setAttribute('aria-pressed',on.has(k));
+  items.forEach((o,i)=>{if(o.k==='rada')return;const v=on.has(o.k);$('i'+i).hidden=!v;v?o.g.addTo(map):o.g.remove();if(v&&i===sel)o.m.getElement()?.firstChild.classList.add('on')});
+});
+new ResizeObserver(()=>map.invalidateSize()).observe($('map'));
+}
+}
+</script>
+</body>
+</html>
