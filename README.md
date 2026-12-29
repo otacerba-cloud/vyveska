@@ -1,4 +1,4 @@
-# Co se chystá v Klatovech
+# Vývěska: Co se chystá v Klatovech
 
 Mapa oznámení z úřední desky a z posledního usnesení rady města Klatovy. Není to oficiální web města, závazný je vždy originál.
 
