@@ -1,7 +1,23 @@
 {
- "stav": "2026-12-28",
- "vyrizenoDo": "2026-12-28",
+ "stav": "2026-12-30",
+ "vyrizenoDo": "2026-12-30",
  "zname": [
+  {
+   "vyveseno_od": "2026-12-29",
+   "klic": "c823cb04e1ba"
+  },
+  {
+   "vyveseno_od": "2026-12-29",
+   "klic": "39e01696b8d7"
+  },
+  {
+   "vyveseno_od": "2026-12-29",
+   "klic": "af9611450783"
+  },
+  {
+   "vyveseno_od": "2026-12-29",
+   "klic": "7b4245fa3b2a"
+  },
   {
    "vyveseno_od": "2026-12-07",
    "klic": "be42cd8af4a8"
